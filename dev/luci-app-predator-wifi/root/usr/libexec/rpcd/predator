@@ -449,7 +449,7 @@ do_apply_topology() {
 		echo '{"success":false,"error":"key_invalid"}'
 		exit 0
 	fi
-	BASE_MAC=$(cat /sys/class/net/eth0/address 2>/dev/null || cat /sys/class/net/ath0/address 2>/dev/null || echo "70:5A:6F:5D:71:72")
+	BASE_MAC=$(cat /sys/class/net/eth0/address 2>/dev/null || cat /sys/class/net/ath0/address 2>/dev/null || echo "70:5A:6F:00:00:00")
 
 	# Garantir que as 3 interfaces base existam mesmo se tiverem sido excluidas no LuCI nativo
 	for idx in 0 1 2; do

@@ -112,9 +112,9 @@ baudrate=115200
 bootargs=console=ttyMSM0,115200n8
 bootcmd=bootipq
 bootdelay=3
-ethaddr=70:5a:6f:5d:7c:b1       # Endereço MAC físico da Porta WAN 2.5G
-eth1addr=70:5a:6f:5d:80:71      # Endereço MAC físico da Game Port (LAN 2.5G)
-eth2addr=70:5a:6f:5d:84:31      # Endereço MAC físico da LAN 1 (1G)
+ethaddr=70:5a:6f:00:01:b1       # Endereço MAC físico da Porta WAN 2.5G
+eth1addr=70:5a:6f:00:02:71      # Endereço MAC físico da Game Port (LAN 2.5G)
+eth2addr=70:5a:6f:00:03:31      # Endereço MAC físico da LAN 1 (1G)
 fdt_high=0x48500000             # Limite superior de realocação do Device Tree na RAM
 fdtcontroladdr=4a4f4004         # Endereço do Device Tree de controle do U-Boot
 flash_type=11                   # Identificador Qualcomm de SPI NAND Flash

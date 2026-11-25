@@ -23,5 +23,5 @@
 
 - **Consulta Obrigatória ao Topo do Playbook**: Antes de executar qualquer comando SSH/Telnet ou alterar configs UCI/QSDK, leia a seção `🛑 0. Armadilhas e Comandos Proibidos (DO-NOT-REPEAT)` em [PLAYBOOK.md](PLAYBOOK.md).
 - **Respeito às Tags de Ciclo de Vida**: Entradas marcadas com `🔄 [SUPERADO POR #ID]` no `PLAYBOOK.md` ou `ARQUIVOS_MODIFICADOS_CFG.md` são registros históricos de evolução; aplique exclusivamente as soluções marcadas como `✅ [ATIVO]`.
-- **Artefato Master Oficial**: `cfg_restauracao_master_v2.cfg` (`739.007 bytes`, SHA-256 `2d438a2ac5ecca12dd099bef6e380a7b03b599e6a21b46d70e86b5b7640970c1`), gerado sempre com `GZIP=-9 COPYFILE_DISABLE=1 tar --no-mac-metadata --uid 0 --gid 0 --uname root --gname root -czf`.
+- **Artefato Master Oficial**: `cfg_restauracao_master_v2.cfg` (`728.681 bytes`, SHA-256 `a95e503e0c1a49832bbfe486bc73efac1cd9318992aca54ecdfc6037c2d1831e`), gerado sempre com `GZIP=-9 COPYFILE_DISABLE=1 tar --no-mac-metadata --uid 0 --gid 0 --uname root --gname root -czf`.
 

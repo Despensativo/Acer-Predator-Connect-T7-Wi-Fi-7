@@ -92,7 +92,7 @@ Através da extração direta e análise fotográfica em alta definição dos 31
 - **Interface de Barramento:** PCIe conectado ao endereço `soc@0/18000000.pci/pci0001:00/0001:00:00.0/0001:01:00.0`.
 - **Topologia DualMAC Verificada em `sysfs` (`[AL-T7-008]`):**
   - Diferente da suposição inicial pré-sysfs, este único chip PCIe hospeda **simultaneamente os rádios de 5 GHz (`wifi1` / `ath1`, até 160 MHz `EHT160`) e 6 GHz (`wifi2` / `ath2`, até 320 MHz `EHT320`)**.
-  - Ambos os rádios compartilham o mesmo pool de anéis de DMA/REO no PCIe, exigindo `dp_mlo_reo_rings_map=0` e controle sequencial de `hostapd_cli` (`predator-wifi-guard`) para evitar esgotamento de anéis durante reloads.
+  - Ambos os rádios compartilham o mesmo pool de anéis de DMA/REO no PCIe. O valor de fábrica `dp_mlo_reo_rings_map=0x7` deve ser preservado para habilitar os três anéis RX REO do datapath MLO; zerá-lo bloqueia TCP/UDP/DNS em clientes Wi-Fi 7 MLO/eMLSR. O controle sequencial de `hostapd_cli` (`predator-wifi-guard`) evita o antigo crash de IPC durante reloads.
 - **Recursos Principais:**
   - Banda 5 GHz (`wifi1`): U-NII-1 a U-NII-3 (5180 MHz a 5825 MHz), largura de 80 MHz ou 160 MHz (`EHT160`).
   - Banda 6 GHz (`wifi2`): U-NII-5 a U-NII-8 (5925 MHz a 7125 MHz), largura ultra-larga de **320 MHz (`EHT320`)**.

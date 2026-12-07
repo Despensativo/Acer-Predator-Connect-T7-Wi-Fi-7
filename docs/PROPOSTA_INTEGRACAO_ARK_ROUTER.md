@@ -33,9 +33,9 @@ Este documento consolida todas as causas-raiz descobertas, procedimentos impleme
   ubus call system watchdog '{"stop": false, "frequency": 5}'
   ```
 
-### 2.2. O Crash do Firmware QCN9224 MLO IPC (`ar_wal_mlo_ipc.c:1065`)
-* **Causa Raiz**: No arquivo `/ini/internal/QCN9224_i.ini`, o parâmetro de fábrica `dp_mlo_reo_rings_map=0x7` tentava inicializar anéis de MLO entre o SoC e a placa PCIe antes do término da calibração a frio da RF. Isso gerava um `Assertion 0 failed` no microcódigo do subsistema de rádio (`5332.wlanfw.evalQ`), levando o kernel Linux a entrar em pânico no driver `qca_ol.ko` (`Assertion failed! 0:ol_ath_unified_event_handler` / `kernel BUG at i_qdf_trace.h:402`).
-* **Solução Implementada**: Cravar `dp_mlo_reo_rings_map=0` tanto em `/ini/internal/QCN9224_i.ini` quanto em `/cfg/default/ini/internal/QCN9224_i.ini`.
+### 2.2. O Crash do Firmware QCN9224 MLO IPC (`ar_wal_mlo_ipc.c:1065`) — histórico superado
+* **Causa Raiz**: O `Assertion 0 failed` ocorria quando reloads reinicializavam o barramento PCIe DualMAC em paralelo durante a inicialização, e não porque o parâmetro de fábrica `dp_mlo_reo_rings_map=0x7` fosse inválido.
+* **Solução Implementada**: O `predator-wifi-guard` passou a orquestrar reloads sequencialmente, com controle complementar em `predator_rf`; por isso, `dp_mlo_reo_rings_map=0x7` deve ser preservado em `/ini/internal/QCN9224_i.ini` e `/cfg/default/ini/internal/QCN9224_i.ini`. O valor habilita os três anéis RX REO do datapath MLO; `=0` desativa-os e bloqueia TCP/UDP/DNS em clientes MLO/eMLSR, embora ICMP possa passar.
 
 ### 2.3. O Deadlock em Estado D (Sono Ininterruptível) por `setCountryID 840`
 * **Causa Raiz**: O script de bring-up da Qualcomm `/lib/wifi/qcawificfg80211.sh` disparava prematuramente `cfg80211tool wifi0 setCountryID 840` na função `set_default_country()`. Como os módulos PCIe ainda estavam executando calibração RF a frio em background, o comando colidia com a trava do driver (`probe lock`), travando o processo `cfg80211tool.1` e a chamada `wifi up` em Estado D no kernel.
@@ -82,7 +82,7 @@ Este documento consolida todas as causas-raiz descobertas, procedimentos impleme
 * **Trava do Parâmetro MLO IPC**:
   Garante que nenhuma restauração de backup sobrescreva o valor seguro:
   ```sh
-  [ -f /ini/internal/QCN9224_i.ini ] && sed -i 's/dp_mlo_reo_rings_map=.*/dp_mlo_reo_rings_map=0/' /ini/internal/QCN9224_i.ini 2>/dev/null || true
+  [ -f /ini/internal/QCN9224_i.ini ] && sed -i 's/dp_mlo_reo_rings_map=.*/dp_mlo_reo_rings_map=0x7/' /ini/internal/QCN9224_i.ini 2>/dev/null || true
   ```
 
 ---
@@ -299,7 +299,7 @@ Para mesclar esta solução no código-fonte do `luci-app-ark-router`:
    * Adicionar a rotina do `ipset` QUIC no template do `/etc/config/firewall` e `/etc/config/dhcp`.
 4. **Incluir as Otimizações no Post-Install Script (`postinst`)**:
    * Configurar o watchdog seguro (`{"stop": false, "frequency": 5}`).
-   * Garantir `dp_mlo_reo_rings_map=0` nos arquivos `.ini`.
+   * Garantir `dp_mlo_reo_rings_map=0x7` nos arquivos `.ini`.
    * Habilitar o `defaults.sh` com `no-split-gso` para o SQM.
    * Padronizar o hostname sem espaços via `uci set system.@system[0].hostname='Predator-Connect-T7'`.
 

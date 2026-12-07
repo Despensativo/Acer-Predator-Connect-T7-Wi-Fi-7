@@ -3,7 +3,6 @@ ubus call system watchdog '{"stop": false, "frequency": 5}' 2>/dev/null; sysctl 
 chmod -R 755 /www /usr/share/luci /usr/share/rpcd 2>/dev/null || true
 
 # Trava do firmware QCN9224 MLO IPC (Zero Crash) e sincronizacao de INIs Qualcomm (/ini <-> /cfg/default/ini)
-[ -f /ini/internal/QCN9224_i.ini ] && sed -i 's/dp_mlo_reo_rings_map=.*/dp_mlo_reo_rings_map=0/' /ini/internal/QCN9224_i.ini 2>/dev/null || true
 if [ -d /cfg/default/ini ]; then
     cp -f /ini/global.ini /cfg/default/ini/global.ini 2>/dev/null || true
     cp -f /ini/internal/QCN9224_i.ini /cfg/default/ini/internal/QCN9224_i.ini 2>/dev/null || true
@@ -77,10 +76,14 @@ if [ -n "$(uci -q get wireless.wwan_sta.device)" ] && [ "$(uci -q get wireless.w
     ( sleep 15 && /sbin/ifup wwan 2>/dev/null ) &
 fi
 
-# 12. Garantir patch de WPA2/WPA3 Misto (sae-mixed) no hostapd.sh da Qualcomm
+# 12. Garantir patch de WPA2/WPA3 Misto (sae-mixed) e rsn_pairwise=CCMP no hostapd.sh da Qualcomm
 if [ -f /lib/wifi/hostapd.sh ] && ! grep -q "sae-mixed" /lib/wifi/hostapd.sh; then
     sed -i "s/\*psk\*)/\*psk\*|\*sae-mixed\*)/g" /lib/wifi/hostapd.sh 2>/dev/null || true
     sed -i "s/\*psk\*);;/\*psk\*|\*sae-mixed\*);;/g" /lib/wifi/hostapd.sh 2>/dev/null || true
+fi
+if [ -f /lib/wifi/hostapd.sh ] && ! grep -q "rsn_pairwise=CCMP" /lib/wifi/hostapd.sh; then
+    sed -i 's/dpp|sae\*|psk2|wpa2)/sae|sae-mixed) [ -z "$crypto" ] \&\& crypto="CCMP" ;; dpp|psk2|wpa2)/g' /lib/wifi/hostapd.sh 2>/dev/null || true
+    sed -i 's/\[ -n "\$crypto" \] && append "\$var" "wpa_pairwise=\$crypto" "\$N"/[ -n "$crypto" ] \&\& { crypto="${crypto% }"; append "$var" "wpa_pairwise=$crypto" "$N"; case "$enc" in sae|sae+ccmp|sae+aes|sae-mixed|sae-mixed+ccmp|sae-mixed+aes) append "$var" "rsn_pairwise=CCMP" "$N";; esac; }/g' /lib/wifi/hostapd.sh 2>/dev/null || true
 fi
 
 # 13. Predator T7 SQM CAKE + Wi-Fi 7 6GHz Fix (GSO na eth0 + pausa SFE apenas se SQM ativo)

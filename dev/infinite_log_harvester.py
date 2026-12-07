@@ -46,7 +46,7 @@ def run_telnet_rescue_and_audit():
             "rm -f /etc/rc.d/S01predator_dev /etc/init.d/predator_dev 2>/dev/null",
             "uci -q set predator_dev.failsafe.enabled='0' && uci -q commit predator_dev 2>/dev/null",
             "echo 0 > /data/boot_fail_count 2>/dev/null",
-            "sed -i 's/dp_mlo_reo_rings_map=.*/dp_mlo_reo_rings_map=0/' /ini/internal/QCN9224_i.ini /cfg/default/ini/internal/QCN9224_i.ini 2>/dev/null",
+            "sed -i 's/dp_mlo_reo_rings_map=.*/dp_mlo_reo_rings_map=0x7/' /ini/internal/QCN9224_i.ini /cfg/default/ini/internal/QCN9224_i.ini 2>/dev/null",
             "sync"
         ]
         

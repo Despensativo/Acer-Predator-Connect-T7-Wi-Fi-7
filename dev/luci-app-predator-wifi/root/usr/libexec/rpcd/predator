@@ -483,7 +483,7 @@ do_apply_topology() {
 
 		local s6="${SSID6:-${SSID}_6GHz}"
 		uci set wireless.wifi2_ap.ssid="$s6"
-		uci set wireless.wifi2_ap.encryption='sae'
+		uci set wireless.wifi2_ap.encryption='sae+ccmp'
 		uci set wireless.wifi2_ap.sae='1'
 		uci set wireless.wifi2_ap.ieee80211w='2'
 
@@ -516,13 +516,13 @@ do_apply_topology() {
 
 		uci set wireless.wifi1_ap.ssid="$SSID"
 		uci set wireless.wifi1_ap.mld='mld0'
-		uci set wireless.wifi1_ap.encryption='sae'
+		uci set wireless.wifi1_ap.encryption='sae+ccmp'
 		uci set wireless.wifi1_ap.sae='1'
 		uci set wireless.wifi1_ap.ieee80211w='2'
 
 		uci set wireless.wifi2_ap.ssid="$SSID"
 		uci set wireless.wifi2_ap.mld='mld0'
-		uci set wireless.wifi2_ap.encryption='sae'
+		uci set wireless.wifi2_ap.encryption='sae+ccmp'
 		uci set wireless.wifi2_ap.sae='1'
 		uci set wireless.wifi2_ap.ieee80211w='2'
 
@@ -552,19 +552,19 @@ do_apply_topology() {
 
 		uci set wireless.wifi0_ap.ssid="$SSID"
 		uci set wireless.wifi0_ap.mld='mld0'
-		uci set wireless.wifi0_ap.encryption='sae'
+		uci set wireless.wifi0_ap.encryption='sae+ccmp'
 		uci set wireless.wifi0_ap.sae='1'
 		uci set wireless.wifi0_ap.ieee80211w='2'
 
 		uci set wireless.wifi1_ap.ssid="$SSID"
 		uci set wireless.wifi1_ap.mld='mld0'
-		uci set wireless.wifi1_ap.encryption='sae'
+		uci set wireless.wifi1_ap.encryption='sae+ccmp'
 		uci set wireless.wifi1_ap.sae='1'
 		uci set wireless.wifi1_ap.ieee80211w='2'
 
 		uci set wireless.wifi2_ap.ssid="$SSID"
 		uci set wireless.wifi2_ap.mld='mld0'
-		uci set wireless.wifi2_ap.encryption='sae'
+		uci set wireless.wifi2_ap.encryption='sae+ccmp'
 		uci set wireless.wifi2_ap.sae='1'
 		uci set wireless.wifi2_ap.ieee80211w='2'
 
@@ -595,15 +595,15 @@ do_apply_topology() {
 		uci -q delete wireless.wifi0_ap.sae
 		uci -q delete wireless.wifi0_ap.ieee80211w
 
-		# 5.0 GHz - WPA2/WPA3 Misto (sae-mixed) para ponte inteligente entre celulares e IoT
+		# 5.0 GHz - WPA2/WPA3 Misto (sae-mixed+ccmp) para ponte inteligente entre celulares e IoT
 		uci set wireless.wifi1_ap.ssid="$SSID"
-		uci set wireless.wifi1_ap.encryption='sae-mixed'
+		uci set wireless.wifi1_ap.encryption='sae-mixed+ccmp'
 		uci set wireless.wifi1_ap.sae='1'
 		uci set wireless.wifi1_ap.ieee80211w='1'
 
-		# 6.0 GHz - WPA3-SAE puro (sae) com PMF obrigatório por norma internacional
+		# 6.0 GHz - WPA3-SAE puro (sae+ccmp) com PMF obrigatório por norma internacional
 		uci set wireless.wifi2_ap.ssid="$SSID"
-		uci set wireless.wifi2_ap.encryption='sae'
+		uci set wireless.wifi2_ap.encryption='sae+ccmp'
 		uci set wireless.wifi2_ap.sae='1'
 		uci set wireless.wifi2_ap.ieee80211w='2'
 
@@ -637,7 +637,7 @@ do_apply_topology() {
 		uci -q delete wireless.wifi1_ap.ieee80211w
 
 		uci set wireless.wifi2_ap.ssid="${SSID}_6GHz"
-		uci set wireless.wifi2_ap.encryption='sae'
+		uci set wireless.wifi2_ap.encryption='sae+ccmp'
 		uci set wireless.wifi2_ap.sae='1'
 		uci set wireless.wifi2_ap.ieee80211w='2'
 
@@ -884,9 +884,14 @@ do_edit_vif() {
 	[ ${#SSID} -gt 32 ] && { echo '{"success":false,"error":"ssid_too_long"}'; exit 0; }
 
 	local dev_v=$(uci -q get wireless.$SEC.device)
-	if [ "$dev_v" = "wifi2" ]; then
-		[ "$ENC" = "psk2" ] || [ "$ENC" = "psk2+aes" ] || [ "$ENC" = "sae-mixed" ] && ENC="sae"
-		[ "$ENC" = "none" ] && ENC="owe"
+	local mld_v=$(uci -q get wireless.$SEC.mld)
+	if [ "$dev_v" = "wifi2" ] || [ -n "$mld_v" ]; then
+		case "$ENC" in
+			sae+ccmp|owe) ;;
+			sae|psk2|psk2+aes|sae-mixed|sae-mixed+ccmp) ENC="sae+ccmp" ;;
+			none|"") [ "$dev_v" = "wifi2" ] && ENC="owe" || ENC="sae+ccmp" ;;
+			*) ENC="sae+ccmp" ;;
+		esac
 	fi
 
 	# Se a senha veio vazia na edicao, puxa a senha existente (requisito do usuario)
@@ -909,11 +914,11 @@ do_edit_vif() {
 	[ -n "$SSID" ] && uci set wireless.$SEC.ssid="$SSID"
 	[ -n "$ENC" ] && uci set wireless.$SEC.encryption="$ENC"
 	
-	if [ "$ENC" = "sae" ]; then
+	if [ "$ENC" = "sae" ] || [ "$ENC" = "sae+ccmp" ]; then
 		uci set wireless.$SEC.sae='1'
 		uci set wireless.$SEC.owe='0'
 		uci set wireless.$SEC.ieee80211w='2'
-	elif [ "$ENC" = "sae-mixed" ]; then
+	elif [ "$ENC" = "sae-mixed" ] || [ "$ENC" = "sae-mixed+ccmp" ]; then
 		uci set wireless.$SEC.sae='1'
 		uci set wireless.$SEC.owe='0'
 		uci set wireless.$SEC.ieee80211w='1'
@@ -972,7 +977,7 @@ do_add_vif() {
 
 	[ -z "$SSID" ] && { echo '{"success":false,"error":"ssid_empty"}'; exit 0; }
 	[ ${#SSID} -gt 32 ] && { echo '{"success":false,"error":"ssid_too_long"}'; exit 0; }
-	[ -z "$ENC" ] && ENC="sae-mixed"
+	[ -z "$ENC" ] && ENC="sae-mixed+ccmp"
 
 	if [ "$ENC" != "none" ] && [ "$ENC" != "owe" ]; then
 		if [ -z "$KEY" ]; then
@@ -1011,8 +1016,10 @@ do_add_vif() {
 		elif [ "$ENC" != "none" ] && [ -n "$KEY" ]; then
 			uci set wireless.$sid.key="$KEY"
 			uci set wireless.$sid.sae_password="$KEY"
-			[ "$ENC" = "sae" ] && uci set wireless.$sid.sae='1' && uci set wireless.$sid.ieee80211w='2'
-			[ "$ENC" = "sae-mixed" ] && uci set wireless.$sid.sae='1' && uci set wireless.$sid.ieee80211w='1'
+			case "$ENC" in
+				sae|sae+ccmp) uci set wireless.$sid.sae='1' && uci set wireless.$sid.ieee80211w='2' ;;
+				sae-mixed|sae-mixed+ccmp) uci set wireless.$sid.sae='1' && uci set wireless.$sid.ieee80211w='1' ;;
+			esac
 		fi
 		uci set wireless.$sid.wds='1'
 		uci set wireless.$sid.rrm='1'
@@ -1037,8 +1044,10 @@ do_add_vif() {
 		elif [ "$ENC" != "none" ] && [ -n "$KEY" ]; then
 			uci set wireless.$sid.key="$KEY"
 			uci set wireless.$sid.sae_password="$KEY"
-			[ "$ENC" = "sae" ] && uci set wireless.$sid.sae='1' && uci set wireless.$sid.ieee80211w='2'
-			[ "$ENC" = "sae-mixed" ] && uci set wireless.$sid.sae='1' && uci set wireless.$sid.ieee80211w='1'
+			case "$ENC" in
+				sae|sae+ccmp) uci set wireless.$sid.sae='1' && uci set wireless.$sid.ieee80211w='2' ;;
+				sae-mixed|sae-mixed+ccmp) uci set wireless.$sid.sae='1' && uci set wireless.$sid.ieee80211w='1' ;;
+			esac
 		fi
 		uci set wireless.$sid.wds='1'
 		uci set wireless.$sid.rrm='1'
@@ -1056,8 +1065,11 @@ do_add_vif() {
 		uci set wireless.$sid.mode='ap'
 		uci set wireless.$sid.ssid="$SSID"
 		local enc6="$ENC"
-		[ "$enc6" = "psk2" ] || [ "$enc6" = "psk2+aes" ] || [ "$enc6" = "sae-mixed" ] && enc6="sae"
-		[ "$enc6" = "none" ] && enc6="owe"
+		case "$enc6" in
+			sae+ccmp|owe) ;;
+			none|"") enc6="owe" ;;
+			*) enc6="sae+ccmp" ;;
+		esac
 		uci set wireless.$sid.encryption="$enc6"
 		if [ "$enc6" = "owe" ]; then
 			uci set wireless.$sid.owe='1'
@@ -1874,11 +1886,12 @@ do_get_luci_wireless() {
 			local enc_json='{"enabled":false}'
 			case "$v_enc" in
 				sae*)
-					if [ "$v_enc" = "sae-mixed" ]; then
-						enc_json='{"enabled":true,"wpa":[2,3],"authentication":["psk","sae"],"ciphers":["ccmp"]}'
-					else
-						enc_json='{"enabled":true,"wpa":[3],"authentication":["sae"],"ciphers":["ccmp"]}'
-					fi
+					case "$v_enc" in
+						sae-mixed*)
+							enc_json='{"enabled":true,"wpa":[2,3],"authentication":["psk","sae"],"ciphers":["ccmp"]}' ;;
+						*)
+							enc_json='{"enabled":true,"wpa":[3],"authentication":["sae"],"ciphers":["ccmp"]}' ;;
+					esac
 					;;
 				psk2*)
 					case "$v_enc" in
@@ -2163,11 +2176,11 @@ do_luci_wifi_action() {
 					uci set wireless.$sec.sae_password="$k"
 				fi
 				case "$enc" in
-					sae)
+					sae|sae+ccmp)
 						uci set wireless.$sec.sae='1'
 						uci set wireless.$sec.ieee80211w='2'
 						;;
-					sae-mixed)
+					sae-mixed|sae-mixed+ccmp)
 						uci set wireless.$sec.sae='1'
 						uci set wireless.$sec.ieee80211w='1'
 						;;

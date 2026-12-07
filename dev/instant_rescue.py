@@ -31,7 +31,7 @@ def rescue_telnet():
             "uci -q set predator_dev.failsafe.enabled='0' && uci -q commit predator_dev",
             "uci -q set system.@system[0].watchdog_timeout='3600' && uci -q commit system",
             "echo 0 > /data/boot_fail_count 2>/dev/null",
-            "sed -i 's/dp_mlo_reo_rings_map=.*/dp_mlo_reo_rings_map=0/' /ini/internal/QCN9224_i.ini /cfg/default/ini/internal/QCN9224_i.ini 2>/dev/null",
+            "sed -i 's/dp_mlo_reo_rings_map=.*/dp_mlo_reo_rings_map=0x7/' /ini/internal/QCN9224_i.ini /cfg/default/ini/internal/QCN9224_i.ini 2>/dev/null",
             "grep -q 'timeout\":3600' /etc/rc.local || sed -i '2i ubus call system watchdog \"{\\\"timeout\\\":3600,\\\"frequency\\\":5}\" 2>/dev/null; sysctl -w kernel.panic=0 2>/dev/null; echo 0 > /proc/sys/kernel/panic 2>/dev/null' /etc/rc.local",
             "sync",
             "uptime",

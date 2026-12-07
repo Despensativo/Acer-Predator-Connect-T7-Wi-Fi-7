@@ -972,22 +972,22 @@ return view.extend({
 		var encSelect;
 		if (mustBeWpa3) {
 			encSelect = E('select', { 'class': 'cbi-input-select', 'style': 'width:100%;', 'disabled': true }, [
-				E('option', { 'value': 'sae' }, t('wpa3_sae_pure_req'))
+				E('option', { 'value': 'sae+ccmp' }, t('wpa3_sae_pure_req'))
 			]);
-			encSelect.value = 'sae';
+			encSelect.value = 'sae+ccmp';
 		} else {
 			var currentEnc = ifc.encryption || 'psk2+aes';
 			var normEnc = currentEnc;
 			if (normEnc.indexOf('psk2') !== -1 || normEnc === 'psk') normEnc = 'psk2+aes';
-			else if (normEnc === 'sae-mixed' || normEnc.indexOf('mixed') !== -1) normEnc = 'sae-mixed';
-			else if (normEnc === 'sae') normEnc = 'sae';
+			else if (normEnc === 'sae-mixed' || normEnc === 'sae-mixed+ccmp' || normEnc.indexOf('mixed') !== -1) normEnc = 'sae-mixed+ccmp';
+			else if (normEnc === 'sae' || normEnc === 'sae+ccmp') normEnc = 'sae+ccmp';
 			else if (normEnc === 'owe') normEnc = 'owe';
 			else if (normEnc === 'none') normEnc = 'none';
 
 			encSelect = E('select', { 'class': 'cbi-input-select', 'style': 'width:100%;' }, [
 				E('option', { 'value': 'psk2+aes' }, t('wpa2_psk_legacy')),
-				E('option', { 'value': 'sae-mixed' }, t('wpa2_wpa3_mixed')),
-				E('option', { 'value': 'sae' }, t('wpa3_sae_pure')),
+				E('option', { 'value': 'sae-mixed+ccmp' }, t('wpa2_wpa3_mixed')),
+				E('option', { 'value': 'sae+ccmp' }, t('wpa3_sae_pure')),
 				E('option', { 'value': 'owe' }, t('owe_open')),
 				E('option', { 'value': 'none' }, t('open_no_pass'))
 			]);
@@ -1026,7 +1026,7 @@ return view.extend({
 					'click': function() {
 						var newSsid = ssidInput.value.trim();
 						var newKey = keyField.input.value.trim();
-						var newEnc = mustBeWpa3 ? 'sae' : encSelect.value;
+						var newEnc = mustBeWpa3 ? 'sae+ccmp' : encSelect.value;
 						if (!newSsid) {
 							ui.addNotification(null, E('p', t('err_ssid_empty')), 'danger');
 							return;
@@ -1074,8 +1074,8 @@ return view.extend({
 		var keyField = createPasswordInput(t('pass_min_digits'), '');
 		
 		var encSelect = E('select', { 'class': 'cbi-input-select', 'style': 'width:100%;' }, [
-			E('option', { 'value': 'sae-mixed' }, t('wpa2_wpa3_mixed')),
-			E('option', { 'value': 'sae' }, t('wpa3_sae_pure')),
+			E('option', { 'value': 'sae-mixed+ccmp' }, t('wpa2_wpa3_mixed')),
+			E('option', { 'value': 'sae+ccmp' }, t('wpa3_sae_pure')),
 			E('option', { 'value': 'owe' }, t('owe_open')),
 			E('option', { 'value': 'psk2+aes' }, t('wpa2_psk_legacy')),
 			E('option', { 'value': 'none' }, t('open_no_pass'))
@@ -1089,7 +1089,7 @@ return view.extend({
 		b6.addEventListener('change', function() {
 			if (b6.checked) {
 				if (encSelect.value === 'psk2+aes' || encSelect.value === 'none') {
-					encSelect.value = 'sae-mixed';
+					encSelect.value = 'sae-mixed+ccmp';
 				}
 			}
 		});

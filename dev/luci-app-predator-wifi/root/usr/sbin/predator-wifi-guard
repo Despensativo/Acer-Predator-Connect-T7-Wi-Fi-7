@@ -140,27 +140,34 @@ do_fix() {
 		# 6 GHz exige WPA3-SAE (ou OWE para rede aberta)
 		if [ "$dev" = "wifi2" ]; then
 			case "$enc" in
-				sae|owe) ;;
+				sae|sae+ccmp|owe) ;;
 				none|"")
 					uci set wireless.$s.encryption='owe'; uci set wireless.$s.owe='1'; uci set wireless.$s.ieee80211w='2'
 					enc=owe; note_fix "$ssid (6 GHz): rede aberta proibida em 6 GHz -> OWE" ;;
 				*)
-					uci set wireless.$s.encryption='sae'; uci set wireless.$s.sae='1'; uci set wireless.$s.ieee80211w='2'
-					note_fix "$ssid (6 GHz): $enc nao e permitido em 6 GHz -> WPA3-SAE"; enc=sae ;;
+					uci set wireless.$s.encryption='sae+ccmp'; uci set wireless.$s.sae='1'; uci set wireless.$s.ieee80211w='2'
+					note_fix "$ssid (6 GHz): $enc nao e permitido em 6 GHz -> WPA3-SAE (CCMP)"; enc='sae+ccmp' ;;
 			esac
 		fi
-		# Rede em grupo MLO exige WPA3-SAE
-		if [ -n "$(uci -q get wireless.$s.mld)" ] && [ "$enc" != "sae" ]; then
-			uci set wireless.$s.encryption='sae'; uci set wireless.$s.sae='1'; uci set wireless.$s.ieee80211w='2'
-			note_fix "$ssid ($band): grupo MLO exige WPA3-SAE -> WPA3-SAE"; enc=sae
+		# Rede em grupo MLO exige WPA3-SAE (com +ccmp para compatibilidade Intel BE200 / QCN9224)
+		if [ -n "$(uci -q get wireless.$s.mld)" ]; then
+			case "$enc" in
+				sae+ccmp) ;;
+				sae)
+					uci set wireless.$s.encryption='sae+ccmp'; uci set wireless.$s.sae='1'; uci set wireless.$s.ieee80211w='2'
+					CHANGED=1; enc='sae+ccmp' ;;
+				*)
+					uci set wireless.$s.encryption='sae+ccmp'; uci set wireless.$s.sae='1'; uci set wireless.$s.ieee80211w='2'
+					note_fix "$ssid ($band): grupo MLO exige WPA3-SAE -> WPA3-SAE (CCMP)"; enc='sae+ccmp' ;;
+			esac
 		fi
 
 		# Coerencia SAE / PMF
 		case "$enc" in
-			sae)
-				[ "$(uci -q get wireless.$s.sae)" = "1" ] || uci set wireless.$s.sae='1'
+			sae|sae+ccmp)
+				[ "$(uci -q get wireless.$s.sae)" = "1" ] || { uci set wireless.$s.sae='1'; CHANGED=1; }
 				[ "$(uci -q get wireless.$s.ieee80211w)" = "2" ] || { uci set wireless.$s.ieee80211w='2'; CHANGED=1; } ;;
-			sae-mixed)
+			sae-mixed|sae-mixed+ccmp)
 				[ "$(uci -q get wireless.$s.sae)" = "1" ] || { uci set wireless.$s.sae='1'; CHANGED=1; }
 				w=$(uci -q get wireless.$s.ieee80211w)
 				[ "$w" = "1" ] || [ "$w" = "2" ] || { uci set wireless.$s.ieee80211w='1'; CHANGED=1; } ;;
@@ -183,7 +190,7 @@ do_fix() {
 		fi
 		# WPA3 usa sae_password: se divergir da senha (ex: alterada no LuCI nativo), o iPhone/iPad
 		# entra com uma senha e o notebook com outra. A senha (key) e a referencia.
-		case "$enc" in sae|sae-mixed)
+		case "$enc" in sae|sae+ccmp|sae-mixed|sae-mixed+ccmp)
 			if [ "$sp" != "$key" ]; then
 				uci set wireless.$s.sae_password="$key"
 				note_fix "$ssid ($band): senha WPA3 sincronizada com a senha principal"

@@ -468,7 +468,7 @@ hostapd_set_bss_options() {
 			psk | wpa)
 				crypto="TKIP"
 			;;
-			dpp|sae*|psk2|wpa2)
+			sae|sae-mixed) [ -z "$crypto" ] && crypto="CCMP" ;; dpp|psk2|wpa2)
 				if [ -f /sys/class/net/$device/ciphercaps ]
 				then
 					cat /sys/class/net/$device/ciphercaps | grep -i "gcmp"
@@ -613,7 +613,7 @@ hostapd_set_bss_options() {
 
 	if [ "${suite_b}" -ne 192 ]
 	then
-		[ -n "$crypto" ] && append "$var" "wpa_pairwise=$crypto" "$N"
+		[ -n "$crypto" ] && { crypto="${crypto% }"; append "$var" "wpa_pairwise=$crypto" "$N"; case "$enc" in sae|sae+ccmp|sae+aes|sae-mixed|sae-mixed+ccmp|sae-mixed+aes) append "$var" "rsn_pairwise=CCMP" "$N";; esac; }
 	fi
 
 	[ -n "$wpa_group_rekey" ] && append "$var" "wpa_group_rekey=$wpa_group_rekey" "$N"
